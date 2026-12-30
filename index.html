@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen IDE: the AI-powered IDE for Salesforce, in your browser</title>
+<meta name="description" content="Edit Apex, LWC, Aura and Visualforce of your Salesforce org, with SOQL, tests, debug logs and AI that runs on your own computer.">
+<link rel="icon" href="icon.png">
+<style>
+  /* The colours are those of the Lagoon theme in src/lib/themes.ts. */
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#fdfefe, #10171a); --text: light-dark(#10201e, #e9f1ef); --muted: light-dark(#3f5352, #abbebb);
+    --accent: light-dark(#08665a, #6fdcc6); --warn: light-dark(#855100, #f3bd6a); --line: color-mix(in srgb, var(--text) 14%, transparent);
+    --w1: light-dark(#f6b98d, #6b3f36); --w2: light-dark(#f3dcc0, #38393f); --w3: light-dark(#5fa9a8, #1d5257); --w4: light-dark(#2c7f86, #12393f); --w5: light-dark(#125b66, #0a262c);
+    --shade: 0 24px 60px rgb(5 25 30 / 0.35), 0 2px 6px rgb(0 0 0 / 0.15);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, sans-serif; }
+  h1, h2, h3, p, ul, figure { margin: 0; padding: 0; }
+  h1, h2 { letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; }
+  h2 { font-size: clamp(30px, 4vw, 44px); font-weight: 650; }
+  h3 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.25; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  .wide { width: min(1120px, 100% - 40px); margin-inline: auto; }
+
+  .hero { position: relative; isolation: isolate; padding: 20px 0 72px; overflow: hidden; }
+  .hero > svg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+  nav { display: flex; gap: 24px; align-items: center; }
+  nav b { display: flex; gap: 10px; align-items: center; margin-right: auto; font-size: 17px; }
+  nav a { color: inherit; text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  .hero h1 { max-width: 19ch; margin-top: clamp(44px, 7vw, 84px); font-size: clamp(40px, 7vw, 80px); font-weight: 650; }
+  .hero .lead { max-width: 54ch; margin-top: 20px; font-size: clamp(18px, 2vw, 21px); line-height: 1.5; }
+  .kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; list-style: none; }
+  .kinds li { padding: 4px 14px; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--bg) 45%, transparent); font-size: 15px; font-weight: 600; }
+  .status { display: inline-block; margin-top: 24px; padding: 10px 20px; border-radius: 24px; background: var(--accent); color: var(--bg); font-weight: 600; }
+
+  /* The same screen in the dark and in the light. The light goes where the mouse is. */
+  .lamp { --x: 46%; --y: 66%; --r: 27%; position: relative; margin-top: 48px; border-radius: 16px; box-shadow: var(--shade); overflow: hidden; touch-action: pan-y; }
+  .lamp img { display: block; width: 100%; height: auto; }
+  .lamp .day { position: absolute; inset: 0; clip-path: circle(var(--r) at var(--x) var(--y)); }
+  .hint { margin-top: 14px; color: #e9f1ef; font-size: 15px; text-align: center; }
+
+  /* No plain page anywhere: the ground of one landscape is the start of the next. */
+  .night { position: relative; margin-top: -1px; overflow: clip; padding-block: clamp(40px, 6vw, 72px) clamp(64px, 9vw, 112px); background: var(--w5); color: #e9f1ef; }
+  .night p { color: #c9dcda; }
+  .night a { color: #9be8d8; }
+  .night h2 + p { max-width: 60ch; margin-top: 16px; }
+  .scene { position: relative; isolation: isolate; overflow: hidden; }
+  .scene > svg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+  .scene > .edge { inset: -1px 0 auto; height: clamp(56px, 7vw, 90px); }
+  .glass { padding: 28px; border-radius: 22px; background: color-mix(in srgb, light-dark(#fff, #162226) 76%, transparent); backdrop-filter: blur(26px) saturate(1.6); box-shadow: inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.12)), var(--shade); }
+
+  .glow { position: relative; isolation: isolate; margin-top: 40px; }
+  .glow::before { position: absolute; inset: -12% -8%; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, #f6b98d 55%, transparent), transparent); content: ''; }
+  .glow img { display: block; width: 100%; height: auto; border-radius: 16px; box-shadow: var(--shade); }
+  /* The light goes on while the picture comes into view. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .glow::before, .glow img { animation: lit linear both; animation-timeline: view(); animation-range: entry 20% contain 25%; }
+      .glow::before { animation-name: glow; }
+    }
+  }
+  @keyframes lit { from { filter: brightness(0.35); } }
+  @keyframes glow { from { opacity: 0; } }
+  .night .sample { margin-top: 18px; font-size: 14px; }
+  .can { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 28px; }
+  .can div { padding: 20px 22px 22px; border-radius: 18px; background: rgb(255 255 255 / 0.09); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.13); }
+  .can h3 { font-size: 18px; }
+  .can p { margin-top: 6px; font-size: 16px; line-height: 1.5; }
+  .choice { max-width: 76ch; margin-top: 28px; font-size: 16px; }
+
+  /* The tools, with tabs as in the app. */
+  .tools { padding-block: clamp(104px, 13vw, 170px) clamp(72px, 10vw, 130px); }
+  .tools h2 { max-width: 20ch; }
+  .tabs { display: flex; gap: 2px; width: fit-content; max-width: 100%; margin: 32px 0 12px; padding: 5px; border-radius: 26px; overflow-x: auto; scrollbar-width: none; }
+  .tabs[hidden] { display: none; }
+  .tabs button { flex: none; height: 42px; padding: 0 20px; border: 0; border-radius: 21px; background: none; color: var(--muted); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .tabs button:hover { color: var(--text); }
+  .tabs button[aria-selected=true] { background: var(--bg); color: var(--text); box-shadow: 0 1px 5px rgb(0 0 0 / 0.2); }
+  .tool { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(20px, 4vw, 48px); align-items: center; margin-top: 12px; }
+  .tool[hidden] { display: none; }
+  .tool h3 { font-size: clamp(24px, 2.6vw, 32px); letter-spacing: -0.02em; line-height: 1.15; }
+  .tool p { margin-top: 12px; color: var(--muted); }
+  /* Only the middle of the picture: 616 x 420 of 1280 x 800, from 296, 76, or lower. */
+  .crop { --from: 76; position: relative; width: 100%; aspect-ratio: 616 / 420; border-radius: 14px; box-shadow: 0 10px 30px rgb(5 25 30 / 0.22); overflow: hidden; }
+  .crop img { position: absolute; top: calc(var(--from) / -420 * 100%); left: calc(-296 / 616 * 100%); width: calc(1280 / 616 * 100%); }
+
+  .privacy { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px clamp(24px, 6vw, 80px); }
+  .privacy dl { margin: 0; }
+  .privacy dl div { padding: 14px 0; border-top: 1px solid rgb(255 255 255 / 0.22); }
+  .privacy dt { font-weight: 650; }
+  .privacy dd { margin: 2px 0 0; color: #c9dcda; }
+  .privacy p + p { margin-top: 12px; }
+
+  .last { padding-block: clamp(104px, 13vw, 170px) clamp(72px, 10vw, 120px); }
+  .know { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 28px 0 clamp(64px, 9vw, 104px); padding: 0; list-style: none; }
+  .know li { padding: 20px 22px 22px; }
+  .know b { display: block; margin-bottom: 4px; font-size: 18px; }
+  .know li { font-size: 16px; line-height: 1.5; }
+
+  /* The author, as a file open in the app: the same hills, glass and editor. */
+  .desk { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; }
+  .who { display: flex; gap: 14px; align-items: center; }
+  .who i { display: grid; flex: none; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: var(--bg); font-style: normal; font-weight: 700; }
+  .who h2 { font-size: 26px; letter-spacing: -0.02em; }
+  .who p { color: var(--muted); font-size: 15px; }
+  .glass > p { margin-top: 18px; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .links a { padding: 8px 18px; border-radius: 21px; font-weight: 600; text-decoration: none; }
+  .links a:first-child { background: var(--accent); color: var(--bg); }
+  .links a + a { box-shadow: inset 0 0 0 1px var(--accent); }
+  .links a:hover { text-decoration: underline; }
+  .sheet { min-width: 0; padding: 20px 24px 24px; border-radius: 22px; background: var(--bg); box-shadow: var(--shade); }
+  .sheet b { font-size: 17px; }
+  .sheet small { margin-left: 10px; color: var(--muted); font-size: 13px; }
+  .sheet pre { margin: 14px 0 0; font: 14px/1.75 ui-monospace, 'Cascadia Code', Consolas, monospace; overflow-x: auto; }
+  .k { color: light-dark(#0a3fb8, #8db4ff); } .t { color: var(--accent); } .s { color: light-dark(#a3341f, #ffb09a); } .c { color: light-dark(#5c6d6b, #8ba09d); }
+  footer { padding: 28px 0 40px; background: var(--w5); color: #c9dcda; font-size: 14px; }
+  footer a { color: #9be8d8; }
+
+  @media (max-width: 760px) {
+    .tool, .privacy, .desk { grid-template-columns: minmax(0, 1fr); }
+    .glass { padding: 20px; }
+    .tabs { padding: 5px; }
+    .tabs button { padding: 0 14px; font-size: 15px; }
+    nav { gap: 13px; font-size: 14px; }
+    nav b { gap: 8px; font-size: 15px; }
+    .lamp { --r: 40%; margin-inline: -8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="sky" x2="0" y2="1"><stop style="stop-color: var(--w1)"/><stop offset="1" style="stop-color: var(--w2)"/></linearGradient></defs>
+    <path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+    <path style="fill: var(--w3)" d="M0 460c220-120 420-90 640 10s460 130 960-70v500H0z"/>
+    <path style="fill: var(--w4)" d="M0 640c260-90 480 30 760 50s560-130 840-80v290H0z"/>
+    <path style="fill: var(--w5)" d="M0 780c340-110 620 40 900 30s480-90 700-50v140H0z"/>
+    <symbol id="hills" viewBox="0 0 1600 900" preserveAspectRatio="none">
+      <path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+      <path style="fill: var(--w3)" d="M0 430c220-110 420-80 640 10s460 120 960-70v530H0z"/>
+      <path style="fill: var(--w4)" d="M0 620c260-90 480 30 760 50s560-130 840-80v310H0z"/>
+      <path style="fill: var(--w5)" d="M0 830c340-90 620 30 900 24s480-70 700-40v86H0z"/>
+    </symbol>
+    <symbol id="edge" viewBox="0 0 1600 90" preserveAspectRatio="none"><path style="fill: var(--w5)" d="M0 0h1600v40c-300 70-560-30-840-10S260 110 0 60z"/></symbol>
+  </svg>
+  <div class="wide">
+    <nav>
+      <b><img src="icon.png" width="32" height="32" alt="">Lumen IDE</b>
+      <a href="#ai">AI</a>
+      <a href="#features">Features</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="#author">Author</a>
+    </nav>
+    <h1>The AI-powered IDE for Salesforce, in your browser</h1>
+    <p class="lead">Open your org, click the icon, and write code. The AI finishes your lines, explains errors and fixes risky code, and it runs on your own computer. Free, as a Chrome extension.</p>
+    <ul class="kinds" aria-label="What you can work on">
+      <li>Apex</li><li>Lightning web components</li><li>Aura</li><li>Visualforce</li><li>SOQL</li><li>Tests</li><li>Debug logs</li>
+    </ul>
+    <!-- When the store link exists: <a class="status" href="…">Add to Chrome</a> -->
+    <p class="status">In testing. Soon on the Chrome Web Store</p>
+    <figure>
+      <div class="lamp">
+        <img src="editor-dark.png" width="1280" height="800" alt="An Apex class in Lumen IDE, with the list of System methods that opens while typing">
+        <img class="day" src="editor-light.png" width="1280" height="800" alt="">
+      </div>
+      <figcaption class="hint">Lumen is Latin for light. Move over the picture, or touch it, to switch it on.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<main>
+  <section class="night" id="ai">
+    <div class="wide">
+      <h2>AI that works on your code, on your computer</h2>
+      <p>Choose Gemini Nano, which is built into Chrome, or a model of your own in Ollama. The AI never sends your code to a cloud service, and it needs no key and no subscription.</p>
+      <div class="glow"><img src="ai-fix.png" width="1280" height="800" alt="A rule violation in an Apex class. Next to it the AI chat shows the old and the new lines, with the buttons Accept and Discard"></div>
+      <p class="sample">The pictures on this page show an example org with an example answer. Real answers depend on the model.</p>
+      <div class="can">
+        <div><h3>Finishes your line</h3><p>The rest of the code appears while you type. Press Tab to take it.</p></div>
+        <div><h3>Fixes the problem</h3><p>One click on a rule violation shows the old and the new lines. Nothing changes until you accept.</p></div>
+        <div><h3>Explains the error</h3><p>From a debug log, it gets the error and the code around it, not the whole log.</p></div>
+        <div><h3>Answers questions</h3><p>Ask about the open file, or only about the lines you selected.</p></div>
+      </div>
+      <p class="choice">The AI is optional. Gemini Nano needs Chrome 138 or later and a strong enough computer, and Ollama is a separate free program. Everything below works without either.</p>
+    </div>
+  </section>
+
+  <section class="scene tools" id="features">
+    <svg aria-hidden="true"><use href="#hills"/></svg>
+    <svg class="edge" aria-hidden="true"><use href="#edge"/></svg>
+    <div class="wide">
+      <h2>The whole job in one window</h2>
+      <div class="tabs glass" role="tablist" aria-label="Tools" hidden>
+        <button role="tab" aria-controls="logs">Debug logs</button>
+        <button role="tab" aria-controls="rules">Rules</button>
+        <button role="tab" aria-controls="soql">SOQL</button>
+        <button role="tab" aria-controls="tests">Tests</button>
+      </div>
+      <div class="tool glass" role="tabpanel" id="logs" aria-label="Debug logs">
+        <div>
+          <h3>A debug log becomes an answer</h3>
+          <p>What failed, where, why, and how to fix it. No scrolling through thousands of lines. One click opens the line in your code.</p>
+        </div>
+        <div class="crop"><img src="2-debug-log.png" alt="A debug log explained: a NullPointerException, its line, the reason and the fix"></div>
+      </div>
+      <div class="tool glass" role="tabpanel" id="rules" aria-label="Rules">
+        <div>
+          <h3>The risky line, before you save</h3>
+          <p>An update inside a loop, a query without a limit. The editor checks while you type and says why it matters.</p>
+        </div>
+        <div class="crop" style="--from: 296"><img src="problems.png" alt="A list of rule violations under an Apex class, each with its line"></div>
+      </div>
+      <div class="tool glass" role="tabpanel" id="soql" aria-label="SOQL">
+        <div>
+          <h3>Queries that know your org</h3>
+          <p>Write SOQL with your own objects and fields as suggestions, and read the rows in a table. Anonymous Apex runs in the same window.</p>
+        </div>
+        <div class="crop"><img src="3-soql.png" alt="A SOQL query on accounts with its result in a table"></div>
+      </div>
+      <div class="tool glass" role="tabpanel" id="tests" aria-label="Tests">
+        <div>
+          <h3>Tests with coverage</h3>
+          <p>Run the test classes you choose. See which failed and why, and which lines no test has reached.</p>
+        </div>
+        <div class="crop"><img src="4-tests.png" alt="Results of an Apex test run with the code coverage of a class"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="night">
+    <div class="wide privacy">
+      <div>
+        <h2>Your code stays yours</h2>
+        <p>There is no Lumen server, so nothing reaches us. No tracking, no advertising, no account.</p>
+        <p><a href="privacy.html">Read the privacy policy</a></p>
+      </div>
+      <dl>
+        <div><dt>Your Salesforce session</dt><dd>Used as you are signed in, sent only to your own org, never stored.</dd></div>
+        <div><dt>Your code, records and logs</dt><dd>Go between your browser and your org.</dd></div>
+        <div><dt>What you ask the AI</dt><dd>Goes to the model on your own computer.</dd></div>
+        <div><dt>Your org</dt><dd>You can do only what your Salesforce permissions allow.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="scene last">
+    <svg aria-hidden="true"><use href="#hills"/></svg>
+    <svg class="edge" aria-hidden="true"><use href="#edge"/></svg>
+    <div class="wide">
+      <h2>Good to know</h2>
+      <ul class="know">
+        <li class="glass"><b>One click to start</b>Open your org in a tab and click the Lumen IDE icon.</li>
+        <li class="glass"><b>No install in the org</b>No package and no connected app.</li>
+        <li class="glass"><b>API access</b>Your org must allow it for your user.</li>
+        <li class="glass"><b>Sandbox first</b>Production orgs normally do not accept Apex changes made this way.</li>
+      </ul>
+      <div class="desk" id="author">
+      <div class="glass">
+        <div class="who"><i aria-hidden="true">MK</i><div><h2>Murugan K</h2><p>Salesforce Technical Lead</p></div></div>
+        <p>I built Lumen IDE as a personal project, for everyone who reads, fixes and tests code in a Salesforce org.</p>
+        <p class="links">
+          <a href="https://www.linkedin.com/in/murugan-k-0a85831a7">LinkedIn</a>
+          <a href="https://www.salesforce.com/trailblazer/musfd">Trailhead</a>
+          <a href="https://github.com/Murugan-sfdc">GitHub</a>
+          <a href="https://x.com/MuruganSF44">X</a>
+        </p>
+      </div>
+      <div class="sheet" aria-hidden="true">
+        <b>Author.cls</b><small>Read only</small>
+<pre><span class="c">/** Who made this. */</span>
+<span class="k">public with sharing class</span> <span class="t">Author</span> {
+    <span class="k">public</span> <span class="t">String</span> name = <span class="s">'Murugan K'</span>;
+    <span class="k">public</span> <span class="t">String</span> role = <span class="s">'Salesforce Technical Lead'</span>;
+
+    <span class="k">public</span> <span class="t">String</span> build() {
+        <span class="k">return</span> <span class="s">'Lumen IDE'</span>;
+    }
+}</pre>
+      </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wide">Lumen IDE is an independent tool. It is not made or endorsed by Salesforce. Salesforce, Apex, Lightning and Visualforce are trademarks of Salesforce, Inc. <a href="privacy.html">Privacy policy</a></div></footer>
+
+<script>
+  const lamp = document.querySelector('.lamp');
+  for (const type of ['pointermove', 'pointerdown']) lamp.addEventListener(type, (event) => {
+    const box = lamp.getBoundingClientRect();
+    lamp.style.setProperty('--x', `${event.clientX - box.left}px`);
+    lamp.style.setProperty('--y', `${event.clientY - box.top}px`);
+  });
+  lamp.addEventListener('pointerleave', () => lamp.removeAttribute('style'));
+
+  // One tool at a time. Without this script, all of them show one below the other.
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  const choose = (chosen) => {
+    for (const tab of tabs) {
+      tab.setAttribute('aria-selected', tab === chosen);
+      tab.tabIndex = tab === chosen ? 0 : -1;
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = tab !== chosen;
+    }
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => choose(tab));
+    tab.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      choose(next);
+      next.focus();
+    });
+  });
+  document.querySelector('.tabs').hidden = false;
+  choose(tabs[0]);
+</script>
+</body>
+</html>

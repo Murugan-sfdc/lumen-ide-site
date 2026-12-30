@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy of Lumen IDE</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; background: light-dark(#fff, #10201f); color: light-dark(#16302d, #dcebe8); font: 16px/1.6 system-ui, sans-serif; }
+  h1 { margin-bottom: 0; font-size: 28px; line-height: 1.25; }
+  h2 { margin: 36px 0 8px; font-size: 19px; }
+  .date { margin-top: 4px; color: light-dark(#53706c, #9bb8b3); }
+  .short { padding: 4px 20px; border-left: 4px solid light-dark(#0b6b5d, #5cc9b4); background: light-dark(#eef6f4, #173230); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 8px 12px 8px 0; border-bottom: 1px solid light-dark(#d3e0dd, #2c4a46); text-align: left; vertical-align: top; }
+  li { margin: 6px 0; }
+  a { color: light-dark(#0b6b5d, #5cc9b4); }
+</style>
+</head>
+<body>
+<main>
+<h1>Privacy policy of Lumen IDE</h1>
+<p class="date">Last updated 30 December 2026</p>
+
+<div class="short">
+<p><strong>In short:</strong> Lumen IDE works between your browser and your own Salesforce org. We have no server, so we receive nothing: not your code, not your records, not your session. There is no tracking, no advertising and no account.</p>
+</div>
+
+<p>Lumen IDE is a Chrome extension for viewing and editing the code of a Salesforce org. This page says which data it uses for that, where the data goes, and what is kept.</p>
+
+<h2>What the extension uses</h2>
+<table>
+<thead><tr><th scope="col">Data</th><th scope="col">Why</th><th scope="col">Where it goes</th><th scope="col">Kept?</th></tr></thead>
+<tbody>
+<tr><td>The address of the current tab, when you click the icon</td><td>To know which org to open</td><td>Nowhere</td><td>Not by the extension</td></tr>
+<tr><td>Your Salesforce session (the cookie of the org you are signed in to)</td><td>To act as you in that org. You can do only what your Salesforce permissions allow</td><td>Only to that org, at its <em>my.salesforce.com</em> address, over HTTPS</td><td>No. It is read again for each request</td></tr>
+<tr><td>Code, metadata, debug logs, test results and the records of your queries</td><td>To show them, and to save what you change</td><td>Only between your browser and that org</td><td>Only in memory, until the window closes</td></tr>
+<tr><td>Your name and profile, and the name and type of the org</td><td>To show who and where you are</td><td>Nowhere else</td><td>Only in memory</td></tr>
+<tr><td>What you ask the AI, with the code or the part of a log that belongs to it</td><td>To suggest, explain or rewrite code</td><td>Only to an AI model on your own computer</td><td>Only in memory</td></tr>
+<tr><td>Your settings: theme, panel sizes, open folders, chosen AI model, and the memory of your graphics card if you enter it</td><td>To look the same next time</td><td>Nowhere</td><td>Yes, in this browser</td></tr>
+</tbody>
+</table>
+
+<h2>The AI runs on your computer</h2>
+<ul>
+<li><strong>Gemini Nano</strong> is a model that Chrome runs on your computer. If it is not there yet, Chrome downloads it from Google after you ask for it.</li>
+<li><strong>Ollama</strong> is optional. It is a separate program that you install yourself. The extension asks for your permission before it connects to it, and only at the address of your own computer (127.0.0.1). If you choose a model that is not there yet, Ollama downloads it.</li>
+<li>Ollama also offers models that run in its cloud. Lumen IDE does not offer them, so that your code stays on your computer.</li>
+</ul>
+
+<h2>What changes in your org</h2>
+<p>The extension changes your org only when you ask for it, for example when you save, create, rename or delete code, run Apex or run tests. When you record debug logs, it adds a trace flag for your user, which ends after 30 minutes, and a debug level named LumenIDE.</p>
+
+<h2>The clipboard</h2>
+<p>You can copy your session ID, or a link that signs in to the org. This happens only when you click that button. Anyone who has either of them can use your org as you until the session ends, so do not share them. Other programs on your computer may read the clipboard.</p>
+
+<h2>Sharing, selling and advertising</h2>
+<p>We do not sell your data, share it with anyone, use it for advertising or for credit decisions, or read it. We could not, because it does not reach us.</p>
+
+<h2>Limited Use</h2>
+<p>The use of information by Lumen IDE complies with the <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq" target="_blank" rel="noreferrer">Chrome Web Store User Data Policy</a>, including the Limited Use requirements. Data is used only for the one purpose of the extension: viewing and editing the code of your Salesforce org.</p>
+
+<h2>The permissions</h2>
+<ul>
+<li><strong>Cookies</strong>, and access to <em>my.salesforce.com</em>: to use the Salesforce session you already have.</li>
+<li>Access to <em>lightning.force.com</em> and <em>my.salesforce-setup.com</em>: to recognise which org the current tab belongs to. The extension does not read or change those pages.</li>
+<li>Access to <em>127.0.0.1:11434</em> (optional): to use Ollama on your computer. Chrome asks you first.</li>
+</ul>
+
+<h2>Deleting your data</h2>
+<p>Close the window, and the code and records are gone from the extension. Remove the extension, and Chrome deletes its settings too. Chrome may keep the address of the Lumen IDE window in your browsing history. It holds the address of your org, but no session.</p>
+
+<h2>Other services</h2>
+<p>Salesforce, Google Chrome and Ollama have privacy policies of their own. Lumen IDE is not made by Salesforce, Google or Ollama, and is not connected with them.</p>
+
+<h2>Changes and questions</h2>
+<p>If the extension starts to use data in another way, we change this page and tell you in the extension before it happens. For questions, use the contact address on the Chrome Web Store page of Lumen IDE.</p>
+</main>
+</body>
+</html>
